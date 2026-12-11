@@ -1,0 +1,26 @@
+// QA Trace database schema (Phase 1: only the Project model).
+// More models (Story, Subtask, AcceptanceCriteria, TestCase, ...) are added in Phase 2.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+model Project {
+  id          Int           @id @default(autoincrement())
+  name        String
+  key         String        @unique
+  description String?
+  status      ProjectStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}

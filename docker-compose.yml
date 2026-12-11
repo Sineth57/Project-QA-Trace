@@ -1,0 +1,26 @@
+# Local PostgreSQL for QA Trace (development only)
+# Start:  docker compose up -d
+# Stop:   docker compose down        (data is kept)
+# Reset:  docker compose down -v     (DELETES all data)
+services:
+  db:
+    image: postgres:16
+    container_name: qa-trace-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: qatrace
+      POSTGRES_PASSWORD: qatrace_dev_password
+      POSTGRES_DB: qatrace
+    ports:
+      # Host port 5433 avoids clashing with any PostgreSQL already on 5432
+      - "5433:5432"
+    volumes:
+      - qa_trace_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qatrace -d qatrace"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  qa_trace_pgdata:
