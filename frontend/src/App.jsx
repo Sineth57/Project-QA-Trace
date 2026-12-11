@@ -2,6 +2,8 @@ import { Routes, Route } from 'react-router-dom';
 import AppLayout from './layouts/AppLayout.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
+import ProjectsPage from './pages/ProjectsPage.jsx';
+import ProjectDetailPage from './pages/ProjectDetailPage.jsx';
 import { navItems } from './utils/navigation.js';
 
 export default function App() {
@@ -9,8 +11,10 @@ export default function App() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<DashboardPage />} />
+        <Route path="projects" element={<ProjectsPage />} />
+        <Route path="projects/:id" element={<ProjectDetailPage />} />
         {navItems
-          .filter((item) => item.path !== '/')
+          .filter((item) => item.path !== '/' && item.path !== '/projects')
           .map((item) => (
             <Route
               key={item.path}

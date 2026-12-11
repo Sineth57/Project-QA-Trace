@@ -1,5 +1,14 @@
-// QA Trace database schema (Phase 1: only the Project model).
-// More models (Story, Subtask, AcceptanceCriteria, TestCase, ...) are added in Phase 2.
+// QA Trace database schema.
+// Phase 2A: all core tables are designed here; the screens for them arrive in 2A-2D.
+//
+//   Project ──< Story ──< Subtask
+//                 │          │
+//                 │          └──< TestCase ──< TestCaseStep
+//                 ├──< AcceptanceCriteria
+//                 └──< TestCase
+//
+// Deleting a project deletes everything under it (Cascade).
+// Deleting a subtask keeps its test cases (they stay on the story).
 
 generator client {
   provider = "prisma-client-js"
@@ -10,10 +19,67 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ---------- Enums ----------
+
 enum ProjectStatus {
   ACTIVE
   ARCHIVED
 }
+
+enum WorkItemStatus {
+  TO_DO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum CriteriaReviewStatus {
+  PENDING_REVIEW
+  REVIEWED
+  NEEDS_CLARIFICATION
+}
+
+enum TestType {
+  POSITIVE
+  NEGATIVE
+  BOUNDARY_VALUE
+  VALIDATION
+  FUNCTIONAL
+  SECURITY
+  PERMISSION_ROLE_BASED
+  ERROR_HANDLING
+  INTEGRATION
+  UI_UX
+}
+
+enum TestReviewStatus {
+  PENDING_REVIEW
+  APPROVED
+  NEEDS_MODIFICATION
+  REJECTED
+}
+
+enum AutomationStatus {
+  NOT_AUTOMATED
+  PLANNED
+  AUTOMATED
+  AUTOMATION_FAILED
+}
+
+enum AutomationSuitability {
+  SUITABLE
+  PARTIALLY_SUITABLE
+  NOT_SUITABLE
+}
+
+// ---------- Models ----------
 
 model Project {
   id          Int           @id @default(autoincrement())
@@ -23,4 +89,103 @@ model Project {
   status      ProjectStatus @default(ACTIVE)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+
+  stories   Story[]
+  testCases TestCase[]
+}
+
+model Story {
+  id          Int            @id @default(autoincrement())
+  projectId   Int
+  jiraKey     String // e.g. USER-101
+  title       String
+  description String?
+  userStory   String?
+  scope       String?
+  status      WorkItemStatus @default(TO_DO)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  project            Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  subtasks           Subtask[]
+  acceptanceCriteria AcceptanceCriteria[]
+  testCases          TestCase[]
+
+  @@unique([projectId, jiraKey])
+  @@index([projectId])
+}
+
+model Subtask {
+  id          Int            @id @default(autoincrement())
+  storyId     Int
+  jiraKey     String // e.g. USER-102
+  title       String
+  description String?
+  status      WorkItemStatus @default(TO_DO)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  story     Story      @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  testCases TestCase[]
+
+  @@unique([storyId, jiraKey])
+  @@index([storyId])
+}
+
+model AcceptanceCriteria {
+  id               Int                  @id @default(autoincrement())
+  storyId          Int
+  code             String // e.g. AC01, unique inside its story
+  title            String
+  description      String?
+  expectedBehavior String?
+  priority         Priority             @default(MEDIUM)
+  reviewStatus     CriteriaReviewStatus @default(PENDING_REVIEW)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, code])
+  @@index([storyId])
+}
+
+model TestCase {
+  id                    Int                   @id @default(autoincrement())
+  projectId             Int
+  storyId               Int
+  subtaskId             Int?
+  code                  String // e.g. TC001, unique inside its project
+  scenario              String
+  preconditions         String?
+  testData              String?
+  expectedResult        String
+  testType              TestType              @default(FUNCTIONAL)
+  priority              Priority              @default(MEDIUM)
+  automationSuitability AutomationSuitability @default(SUITABLE)
+  automationStatus      AutomationStatus      @default(NOT_AUTOMATED)
+  reviewStatus          TestReviewStatus      @default(PENDING_REVIEW)
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  project Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  story   Story          @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  subtask Subtask?       @relation(fields: [subtaskId], references: [id], onDelete: SetNull)
+  steps   TestCaseStep[]
+
+  @@unique([projectId, code])
+  @@index([storyId])
+  @@index([subtaskId])
+}
+
+model TestCaseStep {
+  id             Int     @id @default(autoincrement())
+  testCaseId     Int
+  stepNumber     Int // 1, 2, 3... defines the order
+  action         String
+  expectedResult String?
+
+  testCase TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+
+  @@unique([testCaseId, stepNumber])
 }
