@@ -4,6 +4,8 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
 import ProjectsPage from './pages/ProjectsPage.jsx';
 import ProjectDetailPage from './pages/ProjectDetailPage.jsx';
+import StoriesPage from './pages/StoriesPage.jsx';
+import StoryDetailPage from './pages/StoryDetailPage.jsx';
 import { navItems } from './utils/navigation.js';
 
 export default function App() {
@@ -13,8 +15,10 @@ export default function App() {
         <Route index element={<DashboardPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:id" element={<ProjectDetailPage />} />
+        <Route path="stories" element={<StoriesPage />} />
+        <Route path="stories/:id" element={<StoryDetailPage />} />
         {navItems
-          .filter((item) => item.path !== '/' && item.path !== '/projects')
+          .filter((item) => item.path !== '/' && item.path !== '/projects' && item.path !== '/stories')
           .map((item) => (
             <Route
               key={item.path}

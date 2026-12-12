@@ -90,7 +90,12 @@ export default function ProjectDetailPage() {
         </div>
       </dl>
 
-      <h2 className="mb-3 text-sm font-semibold text-ink-700">Project statistics</h2>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-ink-700">Project statistics</h2>
+        <Link to={`/stories?projectId=${project.id}`} className="text-sm text-trace-dark hover:underline">
+          View stories
+        </Link>
+      </div>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {statLabels.map(([field, label]) => (
           <div key={field} className="rounded-lg border border-slate-200 bg-white p-4">

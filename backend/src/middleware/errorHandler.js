@@ -19,13 +19,16 @@ export function errorHandler(err, req, res, next) {
   // 2. Known database errors (Prisma error codes)
   if (err.code === 'P2002') {
     const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : '';
-    const message = target.includes('key')
-      ? 'A project with this key already exists.'
-      : 'A record with the same unique value already exists.';
-    return res.status(409).json({
-      error: message,
-      details: target.includes('key') ? [{ field: 'key', message }] : [],
-    });
+    let message = 'A record with the same unique value already exists.';
+    let field = null;
+    if (target.includes('jiraKey')) {
+      message = 'This Jira key is already used here. Jira keys must be unique.';
+      field = 'jiraKey';
+    } else if (target.includes('key')) {
+      message = 'A project with this key already exists.';
+      field = 'key';
+    }
+    return res.status(409).json({ error: message, details: field ? [{ field, message }] : [] });
   }
   if (err.code === 'P2025') {
     return res.status(404).json({ error: 'That record was not found. It may have been deleted.' });
