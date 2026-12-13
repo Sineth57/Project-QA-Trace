@@ -27,6 +27,7 @@ export async function getStory(id) {
     include: {
       project: projectSummary,
       subtasks: { orderBy: { createdAt: 'asc' } },
+      acceptanceCriteria: { orderBy: { id: 'asc' } },
       ...countsInclude,
     },
   });

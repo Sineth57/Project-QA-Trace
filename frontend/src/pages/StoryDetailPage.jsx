@@ -8,6 +8,10 @@ import StoryFormModal from '../components/StoryFormModal.jsx';
 import DeleteStoryDialog from '../components/DeleteStoryDialog.jsx';
 import SubtaskFormModal from '../components/SubtaskFormModal.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import OptionBadge from '../components/OptionBadge.jsx';
+import CriteriaFormModal from '../components/CriteriaFormModal.jsx';
+import DeleteCriteriaDialog from '../components/DeleteCriteriaDialog.jsx';
+import { priorities, criteriaReviewStatuses } from '../utils/labels.js';
 import { storiesApi, subtasksApi } from '../services/storiesApi.js';
 import { getErrorMessage } from '../utils/errors.js';
 
@@ -31,6 +35,8 @@ export default function StoryDetailPage() {
   const [subtaskDelete, setSubtaskDelete] = useState(null);
   const [subtaskBusy, setSubtaskBusy] = useState(false);
   const [subtaskError, setSubtaskError] = useState(null);
+  const [criteriaForm, setCriteriaForm] = useState(undefined); // undefined = closed, null = new, object = edit
+  const [criteriaDelete, setCriteriaDelete] = useState(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -146,17 +152,56 @@ export default function StoryDetailPage() {
         )}
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-dashed border-slate-300 bg-white p-4">
-          <p className="text-sm text-ink-700">Acceptance criteria</p>
-          <p className="mt-1 text-2xl font-semibold">{story._count.acceptanceCriteria}</p>
-          <p className="mt-1 text-xs text-ink-700">Management screens arrive in Part 2C.</p>
+      <section aria-labelledby="criteria-heading" className="mb-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="criteria-heading" className="text-sm font-semibold text-ink-700">Acceptance criteria ({story.acceptanceCriteria.length})</h2>
+          <button type="button" onClick={() => setCriteriaForm(null)} className="inline-flex items-center gap-2 rounded-md bg-trace px-3 py-1.5 text-sm font-medium text-white hover:bg-trace-dark">
+            <Plus size={16} aria-hidden="true" /> Add criterion
+          </button>
         </div>
-        <div className="rounded-lg border border-dashed border-slate-300 bg-white p-4">
-          <p className="text-sm text-ink-700">Test cases</p>
-          <p className="mt-1 text-2xl font-semibold">{story._count.testCases}</p>
-          <p className="mt-1 text-xs text-ink-700">Management screens arrive in Part 2D.</p>
-        </div>
+
+        {story.acceptanceCriteria.length === 0 ? (
+          <EmptyState title="No acceptance criteria yet" text="Add the requirements of this story one by one." />
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-ink-700">
+                <tr>
+                  <th className="px-4 py-3 font-medium">ID</th>
+                  <th className="px-4 py-3 font-medium">Criterion</th>
+                  <th className="px-4 py-3 font-medium">Priority</th>
+                  <th className="px-4 py-3 font-medium">Review</th>
+                  <th className="px-4 py-3 text-right font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {story.acceptanceCriteria.map((c) => (
+                  <tr key={c.id} className="border-b border-slate-100 last:border-0">
+                    <td className="px-4 py-3 font-mono text-xs">{c.code}</td>
+                    <td className="px-4 py-3">
+                      {c.title}
+                      {c.expectedBehavior && <p className="mt-0.5 max-w-md truncate text-xs text-ink-700">Expected: {c.expectedBehavior}</p>}
+                    </td>
+                    <td className="px-4 py-3"><OptionBadge options={priorities} value={c.priority} /></td>
+                    <td className="px-4 py-3"><OptionBadge options={criteriaReviewStatuses} value={c.reviewStatus} /></td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1">
+                        <button type="button" aria-label={`Edit ${c.code}`} onClick={() => setCriteriaForm(c)} className="rounded p-1.5 text-ink-700 hover:bg-slate-100"><Pencil size={16} aria-hidden="true" /></button>
+                        <button type="button" aria-label={`Delete ${c.code}`} onClick={() => setCriteriaDelete(c)} className="rounded p-1.5 text-red-700 hover:bg-red-50"><Trash2 size={16} aria-hidden="true" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <div className="rounded-lg border border-dashed border-slate-300 bg-white p-4">
+        <p className="text-sm text-ink-700">Test cases</p>
+        <p className="mt-1 text-2xl font-semibold">{story._count.testCases}</p>
+        <p className="mt-1 text-xs text-ink-700">Management screens arrive in Part 2D.</p>
       </div>
 
       {editing && (
@@ -177,6 +222,27 @@ export default function StoryDetailPage() {
           onClose={() => setSubtaskForm(undefined)}
           onSaved={() => {
             setSubtaskForm(undefined);
+            load();
+          }}
+        />
+      )}
+      {criteriaForm !== undefined && (
+        <CriteriaFormModal
+          storyId={story.id}
+          criteria={criteriaForm}
+          onClose={() => setCriteriaForm(undefined)}
+          onSaved={() => {
+            setCriteriaForm(undefined);
+            load();
+          }}
+        />
+      )}
+      {criteriaDelete && (
+        <DeleteCriteriaDialog
+          criteria={criteriaDelete}
+          onClose={() => setCriteriaDelete(null)}
+          onDeleted={() => {
+            setCriteriaDelete(null);
             load();
           }}
         />

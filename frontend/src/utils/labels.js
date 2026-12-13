@@ -8,3 +8,16 @@ export const workItemStatuses = [
 
 export const statusMeta = (value) =>
   workItemStatuses.find((s) => s.value === value) || { label: value, tone: 'grey' };
+
+export const priorities = [
+  { value: 'LOW', label: 'Low', tone: 'grey' },
+  { value: 'MEDIUM', label: 'Medium', tone: 'blue' },
+  { value: 'HIGH', label: 'High', tone: 'amber' },
+  { value: 'CRITICAL', label: 'Critical', tone: 'red' },
+];
+
+export const criteriaReviewStatuses = [
+  { value: 'PENDING_REVIEW', label: 'Pending review', tone: 'grey' },
+  { value: 'REVIEWED', label: 'Reviewed', tone: 'green' },
+  { value: 'NEEDS_CLARIFICATION', label: 'Needs clarification', tone: 'amber' },
+];
