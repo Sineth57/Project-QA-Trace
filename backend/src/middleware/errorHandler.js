@@ -24,6 +24,8 @@ export function errorHandler(err, req, res, next) {
     if (target.includes('jiraKey')) {
       message = 'This Jira key is already used here. Jira keys must be unique.';
       field = 'jiraKey';
+    } else if (target.includes('code')) {
+      message = 'That ID is already taken. Please try again.';
     } else if (target.includes('key')) {
       message = 'A project with this key already exists.';
       field = 'key';

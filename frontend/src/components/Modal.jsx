@@ -18,7 +18,7 @@ export default function Modal({ title, onClose, children, width = 'max-w-lg' }) 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`w-full ${width} rounded-lg bg-white shadow-xl`}
+        className={`max-h-[90vh] w-full ${width} overflow-y-auto rounded-lg bg-white shadow-xl`}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-lg font-semibold text-ink-900">{title}</h2>

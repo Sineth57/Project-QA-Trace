@@ -198,10 +198,14 @@ export default function StoryDetailPage() {
         )}
       </section>
 
-      <div className="rounded-lg border border-dashed border-slate-300 bg-white p-4">
-        <p className="text-sm text-ink-700">Test cases</p>
-        <p className="mt-1 text-2xl font-semibold">{story._count.testCases}</p>
-        <p className="mt-1 text-xs text-ink-700">Management screens arrive in Part 2D.</p>
+      <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-4">
+        <div>
+          <p className="text-sm text-ink-700">Test cases</p>
+          <p className="mt-1 text-2xl font-semibold">{story._count.testCases}</p>
+        </div>
+        <Link to={`/test-cases?storyId=${story.id}`} className="text-sm text-trace-dark hover:underline">
+          View test cases
+        </Link>
       </div>
 
       {editing && (

@@ -21,3 +21,36 @@ export const criteriaReviewStatuses = [
   { value: 'REVIEWED', label: 'Reviewed', tone: 'green' },
   { value: 'NEEDS_CLARIFICATION', label: 'Needs clarification', tone: 'amber' },
 ];
+
+export const testTypes = [
+  { value: 'POSITIVE', label: 'Positive', tone: 'grey' },
+  { value: 'NEGATIVE', label: 'Negative', tone: 'grey' },
+  { value: 'BOUNDARY_VALUE', label: 'Boundary value', tone: 'grey' },
+  { value: 'VALIDATION', label: 'Validation', tone: 'grey' },
+  { value: 'FUNCTIONAL', label: 'Functional', tone: 'grey' },
+  { value: 'SECURITY', label: 'Security', tone: 'grey' },
+  { value: 'PERMISSION_ROLE_BASED', label: 'Permission / Role-based', tone: 'grey' },
+  { value: 'ERROR_HANDLING', label: 'Error handling', tone: 'grey' },
+  { value: 'INTEGRATION', label: 'Integration', tone: 'grey' },
+  { value: 'UI_UX', label: 'UI/UX', tone: 'grey' },
+];
+
+export const testReviewStatuses = [
+  { value: 'PENDING_REVIEW', label: 'Pending review', tone: 'grey' },
+  { value: 'APPROVED', label: 'Approved', tone: 'green' },
+  { value: 'NEEDS_MODIFICATION', label: 'Needs modification', tone: 'amber' },
+  { value: 'REJECTED', label: 'Rejected', tone: 'red' },
+];
+
+export const automationStatuses = [
+  { value: 'NOT_AUTOMATED', label: 'Not automated', tone: 'grey' },
+  { value: 'PLANNED', label: 'Planned', tone: 'blue' },
+  { value: 'AUTOMATED', label: 'Automated', tone: 'green' },
+  { value: 'AUTOMATION_FAILED', label: 'Automation failed', tone: 'red' },
+];
+
+export const automationSuitabilities = [
+  { value: 'SUITABLE', label: 'Suitable', tone: 'green' },
+  { value: 'PARTIALLY_SUITABLE', label: 'Partially suitable', tone: 'amber' },
+  { value: 'NOT_SUITABLE', label: 'Not suitable', tone: 'grey' },
+];
