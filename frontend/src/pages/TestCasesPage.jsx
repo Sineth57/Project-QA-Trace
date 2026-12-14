@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plus, Search, FlaskConical, Pencil, Trash2, Copy } from 'lucide-react';
+import { Plus, Search, FlaskConical, Pencil, Trash2, Copy, Upload } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import OptionBadge from '../components/OptionBadge.jsx';
@@ -115,9 +115,14 @@ export default function TestCasesPage() {
   return (
     <>
       <PageHeader title="Test Cases" subtitle="Developer-written test cases under review, and the ones you add yourself.">
-        <button type="button" onClick={() => setFormFor(null)} disabled={noStories || !stories} className="inline-flex items-center gap-2 rounded-md bg-trace px-3 py-2 text-sm font-medium text-white hover:bg-trace-dark disabled:opacity-60">
-          <Plus size={16} aria-hidden="true" /> New test case
-        </button>
+        <div className="flex gap-2">
+          <Link to="/test-cases/import" className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50">
+            <Upload size={16} aria-hidden="true" /> Import
+          </Link>
+          <button type="button" onClick={() => setFormFor(null)} disabled={noStories || !stories} className="inline-flex items-center gap-2 rounded-md bg-trace px-3 py-2 text-sm font-medium text-white hover:bg-trace-dark disabled:opacity-60">
+            <Plus size={16} aria-hidden="true" /> New test case
+          </button>
+        </div>
       </PageHeader>
 
       {noStories ? (

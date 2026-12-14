@@ -16,6 +16,12 @@ export function errorHandler(err, req, res, next) {
     });
   }
 
+  // File upload problems (multer)
+  if (err.name === 'MulterError') {
+    const tooBig = err.code === 'LIMIT_FILE_SIZE';
+    return res.status(tooBig ? 413 : 400).json({ error: tooBig ? 'The file is too large. The limit is 5 MB.' : 'The upload failed. Please try again.' });
+  }
+
   // 2. Known database errors (Prisma error codes)
   if (err.code === 'P2002') {
     const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : '';

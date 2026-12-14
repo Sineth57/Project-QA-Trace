@@ -7,7 +7,7 @@ export function createApp() {
   const app = express();
 
   app.use(cors({ origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173' }));
-  app.use(express.json());
+  app.use(express.json({ limit: '5mb' })); // import preview/commit send the sheet rows back
 
   app.use('/api', routes);
 

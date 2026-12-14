@@ -9,6 +9,7 @@ import StoryDetailPage from './pages/StoryDetailPage.jsx';
 import AcceptanceCriteriaPage from './pages/AcceptanceCriteriaPage.jsx';
 import TestCasesPage from './pages/TestCasesPage.jsx';
 import TestCaseDetailPage from './pages/TestCaseDetailPage.jsx';
+import ImportTestCasesPage from './pages/ImportTestCasesPage.jsx';
 import { navItems } from './utils/navigation.js';
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="projects/:id" element={<ProjectDetailPage />} />
         <Route path="acceptance-criteria" element={<AcceptanceCriteriaPage />} />
         <Route path="test-cases" element={<TestCasesPage />} />
+        <Route path="test-cases/import" element={<ImportTestCasesPage />} />
         <Route path="test-cases/:id" element={<TestCaseDetailPage />} />
         <Route path="stories" element={<StoriesPage />} />
         <Route path="stories/:id" element={<StoryDetailPage />} />
