@@ -54,3 +54,11 @@ export const automationSuitabilities = [
   { value: 'PARTIALLY_SUITABLE', label: 'Partially suitable', tone: 'amber' },
   { value: 'NOT_SUITABLE', label: 'Not suitable', tone: 'grey' },
 ];
+
+export const coverageStatuses = [
+  { value: 'COVERED', label: 'Covered', tone: 'green' },
+  { value: 'PARTIALLY_COVERED', label: 'Partially covered', tone: 'amber' },
+  { value: 'NOT_COVERED', label: 'Not covered', tone: 'red' },
+  { value: 'NEEDS_CLARIFICATION', label: 'Needs clarification', tone: 'blue' },
+  { value: 'NOT_REVIEWED', label: 'Not reviewed', tone: 'grey' },
+];

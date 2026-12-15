@@ -5,6 +5,7 @@ import PageHeader from '../components/PageHeader.jsx';
 import OptionBadge from '../components/OptionBadge.jsx';
 import TestCaseFormModal from '../components/TestCaseFormModal.jsx';
 import DeleteTestCaseDialog from '../components/DeleteTestCaseDialog.jsx';
+import LinkedCriteriaSection from '../components/LinkedCriteriaSection.jsx';
 import { testCasesApi } from '../services/testCasesApi.js';
 import { getErrorMessage } from '../utils/errors.js';
 import { testTypes, priorities, testReviewStatuses, automationStatuses, automationSuitabilities } from '../utils/labels.js';
@@ -104,6 +105,8 @@ export default function TestCaseDetailPage() {
         <Field label="Test data">{testCase.testData}</Field>
         <Field label="Expected result">{testCase.expectedResult}</Field>
       </div>
+
+      <LinkedCriteriaSection testCaseId={testCase.id} storyId={testCase.story.id} />
 
       <h2 className="mb-3 text-sm font-semibold text-ink-700">Test steps ({testCase.steps.length})</h2>
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">

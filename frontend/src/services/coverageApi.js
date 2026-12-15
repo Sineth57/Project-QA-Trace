@@ -1,0 +1,9 @@
+import { api } from './api.js';
+
+export const coverageApi = {
+  summary: (params) => api.get('/coverage/summary', { params }).then((r) => r.data),
+  matrix: (storyId) => api.get('/coverage/matrix', { params: { storyId } }).then((r) => r.data),
+  testCaseLinks: (testCaseId) => api.get(`/coverage/test-cases/${testCaseId}/links`).then((r) => r.data),
+  link: (acceptanceCriteriaId, testCaseId) => api.post('/mappings', { acceptanceCriteriaId, testCaseId }).then((r) => r.data),
+  unlink: (acceptanceCriteriaId, testCaseId) => api.delete('/mappings', { params: { acceptanceCriteriaId, testCaseId } }),
+};

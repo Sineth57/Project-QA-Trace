@@ -30,6 +30,8 @@ export function errorHandler(err, req, res, next) {
     if (target.includes('jiraKey')) {
       message = 'This Jira key is already used here. Jira keys must be unique.';
       field = 'jiraKey';
+    } else if (target.includes('testCaseId')) {
+      message = 'This test case is already linked to that criterion.';
     } else if (target.includes('code')) {
       message = 'That ID is already taken. Please try again.';
     } else if (target.includes('key')) {

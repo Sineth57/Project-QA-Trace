@@ -144,7 +144,8 @@ model AcceptanceCriteria {
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
 
-  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  story    Story             @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  mappings TestCaseMapping[]
 
   @@unique([storyId, code])
   @@index([storyId])
@@ -171,7 +172,8 @@ model TestCase {
   project Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
   story   Story          @relation(fields: [storyId], references: [id], onDelete: Cascade)
   subtask Subtask?       @relation(fields: [subtaskId], references: [id], onDelete: SetNull)
-  steps   TestCaseStep[]
+  steps    TestCaseStep[]
+  mappings TestCaseMapping[]
 
   @@unique([projectId, code])
   @@index([storyId])
@@ -188,4 +190,20 @@ model TestCaseStep {
   testCase TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
 
   @@unique([testCaseId, stepNumber])
+}
+
+// Links one acceptance criterion to one test case (many-to-many).
+// Both must belong to the same story (checked by the backend).
+// Deleting either side removes only the link, never the other record.
+model TestCaseMapping {
+  id                   Int      @id @default(autoincrement())
+  acceptanceCriteriaId Int
+  testCaseId           Int
+  createdAt            DateTime @default(now())
+
+  acceptanceCriteria AcceptanceCriteria @relation(fields: [acceptanceCriteriaId], references: [id], onDelete: Cascade)
+  testCase           TestCase           @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+
+  @@unique([acceptanceCriteriaId, testCaseId])
+  @@index([testCaseId])
 }

@@ -5,6 +5,7 @@ import storyRoutes from './storyRoutes.js';
 import criteriaRoutes from './criteriaRoutes.js';
 import testCaseRoutes from './testCaseRoutes.js';
 import testCaseImportRoutes from './testCaseImportRoutes.js';
+import coverageRoutes from './coverageRoutes.js';
 
 const router = Router();
 
@@ -14,5 +15,6 @@ router.use('/', storyRoutes);
 router.use('/', criteriaRoutes);
 router.use('/', testCaseRoutes);
 router.use('/', testCaseImportRoutes);
+router.use('/', coverageRoutes);
 
 export default router;
