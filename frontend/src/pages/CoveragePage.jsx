@@ -74,6 +74,7 @@ export default function CoveragePage() {
   }
 
   const t = summary?.totals;
+  const m = summary?.metrics;
 
   return (
     <>
@@ -100,6 +101,16 @@ export default function CoveragePage() {
               <StatTile label="Not reviewed" value={t.notReviewed} hint="Pending review, no links" />
               <StatTile label="Test cases" value={t.testCases} />
               <StatTile label="Unlinked test cases" value={t.unlinkedTestCases} hint="Not linked to any criterion" />
+            </div>
+          </section>
+
+          <section aria-labelledby="metrics-heading" className="mt-8">
+            <h2 id="metrics-heading" className="mb-3 text-sm font-semibold text-ink-700">Execution and automation (approved test cases only)</h2>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              <StatTile label="Execution coverage" value={fmt(m.executionCoverage)} hint={`${m.executedApproved} of ${m.approvedTestCases} approved test cases have a Passed or Failed run`} tone="text-trace-dark" />
+              <StatTile label="Automation coverage" value={fmt(m.automationCoverage)} hint={`${m.automatedApproved} of ${m.approvedTestCases} approved test cases are automated`} tone="text-trace-dark" />
+              <StatTile label="Pass rate" value={fmt(m.passRate)} hint={`${m.latestPassed} passed, ${m.latestFailed} failed in the latest run of executed test cases`} />
+              <StatTile label="Approved test cases" value={m.approvedTestCases} />
             </div>
           </section>
 

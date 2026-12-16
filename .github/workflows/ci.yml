@@ -1,0 +1,87 @@
+# QA Trace CI (starter version)
+# Runs on every push and pull request. It does NOT deploy anything.
+# Lint, unit tests and Playwright tests are added in Phase 9.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+
+    # A real PostgreSQL database, only for this run.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qatrace
+          POSTGRES_PASSWORD: qatrace_ci_password
+          POSTGRES_DB: qatrace
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qatrace -d qatrace"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://qatrace:qatrace_ci_password@localhost:5432/qatrace?schema=public
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend packages
+        working-directory: backend
+        run: npm ci
+
+      - name: Install frontend packages
+        working-directory: frontend
+        run: npm ci
+
+      - name: Check the Prisma schema
+        working-directory: backend
+        run: npx prisma validate
+
+      - name: Apply database migrations
+        working-directory: backend
+        run: npx prisma migrate deploy
+
+      - name: Generate the Prisma client
+        working-directory: backend
+        run: npx prisma generate
+
+      - name: Check backend code for syntax errors
+        working-directory: backend
+        run: find src -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Smoke test the API
+        working-directory: backend
+        run: |
+          npm start &
+          for i in $(seq 1 20); do curl -sf http://localhost:4000/api/health > /dev/null && break; sleep 1; done
+          curl -sf http://localhost:4000/api/health | grep -q '"database":"ok"'
+          curl -sf http://localhost:4000/api/projects > /dev/null
+          curl -sf http://localhost:4000/api/stories > /dev/null
+          curl -sf http://localhost:4000/api/test-cases > /dev/null
+          curl -sf http://localhost:4000/api/coverage/summary > /dev/null
+          echo "API smoke test passed"
+
+      - name: Build the frontend
+        working-directory: frontend
+        run: npm run build

@@ -62,3 +62,10 @@ export const coverageStatuses = [
   { value: 'NEEDS_CLARIFICATION', label: 'Needs clarification', tone: 'blue' },
   { value: 'NOT_REVIEWED', label: 'Not reviewed', tone: 'grey' },
 ];
+
+export const executionResults = [
+  { value: 'PASSED', label: 'Passed', tone: 'green' },
+  { value: 'FAILED', label: 'Failed', tone: 'red' },
+  { value: 'BLOCKED', label: 'Blocked', tone: 'amber' },
+  { value: 'SKIPPED', label: 'Skipped', tone: 'grey' },
+];

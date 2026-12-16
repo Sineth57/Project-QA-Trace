@@ -22,6 +22,28 @@ export function percent(part, total) {
   return total === 0 ? null : Math.round((part / total) * 1000) / 10;
 }
 
+// Metrics about APPROVED test cases only (never mixed with requirement coverage):
+//   Execution coverage = approved test cases with at least one PASSED or FAILED run / approved x 100
+//   Automation coverage = approved test cases marked AUTOMATED / approved x 100
+//   Pass rate = of the executed ones, how many have a latest run (Passed/Failed) that PASSED
+// Each test case needs: { automationStatus, executions: [latest Passed/Failed run] }
+export function computeTestMetrics(approvedCases) {
+  const approved = approvedCases.length;
+  const automated = approvedCases.filter((t) => t.automationStatus === 'AUTOMATED').length;
+  const executed = approvedCases.filter((t) => t.executions.length > 0);
+  const latestPassed = executed.filter((t) => t.executions[0].result === 'PASSED').length;
+  return {
+    approvedTestCases: approved,
+    automatedApproved: automated,
+    automationCoverage: percent(automated, approved),
+    executedApproved: executed.length,
+    executionCoverage: percent(executed.length, approved),
+    latestPassed,
+    latestFailed: executed.length - latestPassed,
+    passRate: percent(latestPassed, executed.length),
+  };
+}
+
 const emptyCounts = () => ({
   criteria: 0, withApprovedTestCase: 0,
   covered: 0, partiallyCovered: 0, notCovered: 0, needsClarification: 0, notReviewed: 0,
@@ -70,7 +92,7 @@ async function loadCriteria(where) {
 
 export async function getSummary({ projectId }) {
   const storyWhere = projectId ? { projectId } : {};
-  const [criteria, stories, unlinked, testCaseCount] = await Promise.all([
+  const [criteria, stories, unlinked, testCaseCount, approvedCases] = await Promise.all([
     loadCriteria(projectId ? { story: { projectId } } : {}),
     prisma.story.findMany({ where: storyWhere, orderBy: { id: 'asc' }, select: { id: true, jiraKey: true, title: true, project: { select: { key: true } } } }),
     prisma.testCase.findMany({
@@ -79,6 +101,19 @@ export async function getSummary({ projectId }) {
       select: { id: true, code: true, scenario: true, reviewStatus: true, story: { select: { id: true, jiraKey: true } } },
     }),
     prisma.testCase.count({ where: projectId ? { projectId } : {} }),
+    prisma.testCase.findMany({
+      where: { ...(projectId ? { projectId } : {}), reviewStatus: 'APPROVED' },
+      select: {
+        automationStatus: true,
+        // only the latest real run (Passed or Failed)
+        executions: {
+          where: { result: { in: ['PASSED', 'FAILED'] } },
+          orderBy: [{ executedAt: 'desc' }, { id: 'desc' }],
+          take: 1,
+          select: { result: true },
+        },
+      },
+    }),
   ]);
 
   const perStory = stories.map((s) => ({
@@ -88,6 +123,7 @@ export async function getSummary({ projectId }) {
 
   return {
     totals: { ...countCriteria(criteria), testCases: testCaseCount, unlinkedTestCases: unlinked.length },
+    metrics: computeTestMetrics(approvedCases),
     stories: perStory,
     // Everything that is not "Covered" needs attention.
     attention: criteria.filter((c) => c.status !== 'COVERED'),
