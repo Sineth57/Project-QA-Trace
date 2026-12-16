@@ -5,6 +5,7 @@ import StatTile from '../components/StatTile.jsx';
 import PercentBar from '../components/PercentBar.jsx';
 import OptionBadge from '../components/OptionBadge.jsx';
 import TraceabilityMatrix from '../components/TraceabilityMatrix.jsx';
+import ScenarioCoveragePanel from '../components/ScenarioCoveragePanel.jsx';
 import { coverageApi } from '../services/coverageApi.js';
 import { projectsApi } from '../services/projectsApi.js';
 import { getErrorMessage } from '../utils/errors.js';
@@ -21,6 +22,8 @@ export default function CoveragePage() {
   const [projects, setProjects] = useState([]);
   const [summary, setSummary] = useState(null);
   const [matrix, setMatrix] = useState(null);
+  const [scenarios, setScenarios] = useState(null); // whole project / all projects
+  const [storyScenarios, setStoryScenarios] = useState(null); // the open story
   const [error, setError] = useState(null);
   const [busyKey, setBusyKey] = useState(null);
 
@@ -48,7 +51,17 @@ export default function CoveragePage() {
     }
   }, [storyId]);
 
+  const loadScenarios = useCallback(async () => {
+    try {
+      setScenarios(await coverageApi.scenarios({ projectId: projectId || undefined }));
+      setStoryScenarios(storyId ? await coverageApi.scenarios({ storyId }) : null);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  }, [projectId, storyId]);
+
   useEffect(() => { loadSummary(); }, [loadSummary]);
+  useEffect(() => { loadScenarios(); }, [loadScenarios]);
   useEffect(() => { loadMatrix(); }, [loadMatrix]);
 
   const setParam = (name, value) => {
@@ -65,7 +78,7 @@ export default function CoveragePage() {
     try {
       if (shouldLink) await coverageApi.link(criterion.id, testCase.id);
       else await coverageApi.unlink(criterion.id, testCase.id);
-      await Promise.all([loadMatrix(), loadSummary()]);
+      await Promise.all([loadMatrix(), loadSummary(), loadScenarios()]);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -103,6 +116,17 @@ export default function CoveragePage() {
               <StatTile label="Unlinked test cases" value={t.unlinkedTestCases} hint="Not linked to any criterion" />
             </div>
           </section>
+
+          {scenarios && (
+            <section aria-labelledby="scenario-heading" className="mt-8">
+              <h2 id="scenario-heading" className="mb-3 text-sm font-semibold text-ink-700">Scenario coverage</h2>
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                <StatTile label="Scenario coverage" value={fmt(scenarios.totals.scenarioCoverage)} hint={`${scenarios.totals.coveredCategories} of ${scenarios.totals.applicableCategories} chosen categories have an approved test case`} tone="text-trace-dark" />
+                <StatTile label="Criteria assessed" value={scenarios.totals.assessed} hint="Categories chosen by you" />
+                <StatTile label="Not assessed" value={scenarios.totals.notAssessed} hint="No categories chosen yet; left out of the percentage" />
+              </div>
+            </section>
+          )}
 
           <section aria-labelledby="metrics-heading" className="mt-8">
             <h2 id="metrics-heading" className="mb-3 text-sm font-semibold text-ink-700">Execution and automation (approved test cases only)</h2>
@@ -163,6 +187,15 @@ export default function CoveragePage() {
                 Requirement coverage of this story: <strong>{fmt(matrix.summary.requirementCoverage)}</strong>. Only approved test cases count towards coverage.
               </p>
               <TraceabilityMatrix matrix={matrix} busyKey={busyKey} onToggle={handleToggle} />
+            </section>
+          )}
+
+          {matrix && storyScenarios && (
+            <section aria-labelledby="story-scenario-heading" className="mt-8">
+              <h2 id="story-scenario-heading" className="mb-1 text-sm font-semibold text-ink-700">
+                Scenario coverage: {matrix.story.jiraKey} - {matrix.story.title}
+              </h2>
+              <ScenarioCoveragePanel data={storyScenarios} onChanged={loadScenarios} />
             </section>
           )}
 

@@ -1,6 +1,8 @@
 import * as coverage from '../services/coverageService.js';
 import { idParamSchema } from '../validators/common.js';
-import { summaryQuerySchema, matrixQuerySchema, mappingSchema } from '../validators/coverageValidator.js';
+import {
+  summaryQuerySchema, matrixQuerySchema, mappingSchema, scenarioQuerySchema, scenarioCategoriesSchema,
+} from '../validators/coverageValidator.js';
 
 export async function getSummary(req, res) {
   res.json(await coverage.getSummary(summaryQuerySchema.parse(req.query)));
@@ -21,4 +23,13 @@ export async function unlink(req, res) {
 
 export async function getTestCaseLinks(req, res) {
   res.json(await coverage.getTestCaseLinks(idParamSchema.parse(req.params.id)));
+}
+
+export async function getScenarios(req, res) {
+  res.json(await coverage.getScenarioCoverage(scenarioQuerySchema.parse(req.query)));
+}
+
+export async function setScenarioCategories(req, res) {
+  const id = idParamSchema.parse(req.params.id);
+  res.json(await coverage.setScenarioCategories(id, scenarioCategoriesSchema.parse(req.body).testTypes));
 }

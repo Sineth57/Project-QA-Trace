@@ -151,8 +151,9 @@ model AcceptanceCriteria {
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
 
-  story    Story             @relation(fields: [storyId], references: [id], onDelete: Cascade)
-  mappings TestCaseMapping[]
+  story              Story                      @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  mappings           TestCaseMapping[]
+  scenarioCategories CriterionScenarioCategory[]
 
   @@unique([storyId, code])
   @@index([storyId])
@@ -228,4 +229,17 @@ model TestExecution {
   testCase TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
 
   @@index([testCaseId, executedAt])
+}
+
+// A scenario category (test type) that QA says applies to an acceptance criterion.
+// Scenario coverage = applicable categories that have an approved linked test case of that type.
+model CriterionScenarioCategory {
+  id                   Int      @id @default(autoincrement())
+  acceptanceCriteriaId Int
+  testType             TestType
+  createdAt            DateTime @default(now())
+
+  acceptanceCriteria AcceptanceCriteria @relation(fields: [acceptanceCriteriaId], references: [id], onDelete: Cascade)
+
+  @@unique([acceptanceCriteriaId, testType])
 }

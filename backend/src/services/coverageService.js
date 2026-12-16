@@ -197,3 +197,67 @@ export async function getTestCaseLinks(testCaseId) {
     available: criteria.filter((c) => !linkedIds.has(c.id)),
   };
 }
+
+// ---------- Scenario coverage ----------
+// QA chooses which scenario categories (test types) apply to each criterion.
+// A category is covered when at least one APPROVED linked test case has that test type.
+// Criteria with no categories chosen are "not assessed" and left out of the percentage.
+
+const TEST_TYPE_ORDER = [
+  'POSITIVE', 'NEGATIVE', 'BOUNDARY_VALUE', 'VALIDATION', 'FUNCTIONAL',
+  'SECURITY', 'PERMISSION_ROLE_BASED', 'ERROR_HANDLING', 'INTEGRATION', 'UI_UX',
+];
+const byOrder = (a, b) => TEST_TYPE_ORDER.indexOf(a) - TEST_TYPE_ORDER.indexOf(b);
+
+export function scenarioBreakdown(applicableTypes, linkedTestCases) {
+  const approvedTypes = new Set(linkedTestCases.filter((t) => t.reviewStatus === 'APPROVED').map((t) => t.testType));
+  const applicable = [...applicableTypes].sort(byOrder);
+  return {
+    applicable,
+    covered: applicable.filter((t) => approvedTypes.has(t)),
+    missing: applicable.filter((t) => !approvedTypes.has(t)),
+    assessed: applicable.length > 0,
+  };
+}
+
+export function countScenarios(list) {
+  const applicableCategories = list.reduce((n, c) => n + c.applicable.length, 0);
+  const coveredCategories = list.reduce((n, c) => n + c.covered.length, 0);
+  return {
+    criteria: list.length,
+    assessed: list.filter((c) => c.assessed).length,
+    notAssessed: list.filter((c) => !c.assessed).length,
+    applicableCategories,
+    coveredCategories,
+    scenarioCoverage: percent(coveredCategories, applicableCategories),
+  };
+}
+
+export async function getScenarioCoverage({ projectId, storyId }) {
+  const where = storyId ? { storyId } : projectId ? { story: { projectId } } : {};
+  const rows = await prisma.acceptanceCriteria.findMany({
+    where,
+    orderBy: [{ storyId: 'asc' }, { id: 'asc' }],
+    include: {
+      story: storyInfo,
+      scenarioCategories: { select: { testType: true } },
+      mappings: { select: { testCase: { select: { reviewStatus: true, testType: true } } } },
+    },
+  });
+  const criteria = rows.map((c) => ({
+    id: c.id, code: c.code, title: c.title, storyId: c.storyId, story: c.story,
+    ...scenarioBreakdown(c.scenarioCategories.map((x) => x.testType), c.mappings.map((m) => m.testCase)),
+  }));
+  return { totals: countScenarios(criteria), criteria };
+}
+
+export async function setScenarioCategories(criterionId, testTypes) {
+  const criterion = await prisma.acceptanceCriteria.findUnique({ where: { id: criterionId } });
+  if (!criterion) throw httpError(404, 'Acceptance criterion not found.');
+  const unique = [...new Set(testTypes)].sort(byOrder);
+  await prisma.acceptanceCriteria.update({
+    where: { id: criterionId },
+    data: { scenarioCategories: { deleteMany: {}, create: unique.map((testType) => ({ testType })) } },
+  });
+  return { testTypes: unique };
+}
