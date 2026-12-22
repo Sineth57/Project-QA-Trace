@@ -6,6 +6,7 @@ import PercentBar from '../components/PercentBar.jsx';
 import OptionBadge from '../components/OptionBadge.jsx';
 import TraceabilityMatrix from '../components/TraceabilityMatrix.jsx';
 import ScenarioCoveragePanel from '../components/ScenarioCoveragePanel.jsx';
+import OverrideModal from '../components/OverrideModal.jsx';
 import { coverageApi } from '../services/coverageApi.js';
 import { projectsApi } from '../services/projectsApi.js';
 import { getErrorMessage } from '../utils/errors.js';
@@ -26,6 +27,7 @@ export default function CoveragePage() {
   const [storyScenarios, setStoryScenarios] = useState(null); // the open story
   const [error, setError] = useState(null);
   const [busyKey, setBusyKey] = useState(null);
+  const [overriding, setOverriding] = useState(null);
 
   useEffect(() => {
     projectsApi.list().then(setProjects).catch((err) => setError(getErrorMessage(err)));
@@ -106,7 +108,7 @@ export default function CoveragePage() {
           <section aria-labelledby="req-heading">
             <h2 id="req-heading" className="mb-3 text-sm font-semibold text-ink-700">Requirement coverage</h2>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-              <StatTile label="Requirement coverage" value={fmt(t.requirementCoverage)} hint={`${t.withApprovedTestCase} of ${t.criteria} criteria have at least one approved test case`} tone="text-trace-dark" />
+              <StatTile label="Requirement coverage" value={fmt(t.requirementCoverage)} hint={`${t.withApprovedTestCase} of ${t.criteria} criteria have at least one approved test case${t.overridden ? `. ${t.overridden} status(es) manually overridden (not counted in this %)` : ''}`} tone="text-trace-dark" />
               <StatTile label="Covered" value={t.covered} />
               <StatTile label="Partially covered" value={t.partiallyCovered} hint="Linked, none approved yet" />
               <StatTile label="Not covered" value={t.notCovered} />
@@ -186,7 +188,7 @@ export default function CoveragePage() {
               <p className="mb-3 text-xs text-ink-700">
                 Requirement coverage of this story: <strong>{fmt(matrix.summary.requirementCoverage)}</strong>. Only approved test cases count towards coverage.
               </p>
-              <TraceabilityMatrix matrix={matrix} busyKey={busyKey} onToggle={handleToggle} />
+              <TraceabilityMatrix matrix={matrix} busyKey={busyKey} onToggle={handleToggle} onOverride={setOverriding} />
             </section>
           )}
 
@@ -214,6 +216,7 @@ export default function CoveragePage() {
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <OptionBadge options={coverageStatuses} value={c.status} />
+                        {c.isOverridden && <span className="text-xs font-medium text-sky-800">Manual override</span>}
                         <button type="button" onClick={() => setParam('storyId', String(c.storyId))} className="text-xs text-trace-dark hover:underline">Open matrix</button>
                       </div>
                     </li>
@@ -245,6 +248,17 @@ export default function CoveragePage() {
             </section>
           </div>
         </>
+      )}
+
+      {overriding && (
+        <OverrideModal
+          criterion={overriding}
+          onClose={() => setOverriding(null)}
+          onSaved={async () => {
+            setOverriding(null);
+            await Promise.all([loadMatrix(), loadSummary(), loadScenarios()]);
+          }}
+        />
       )}
     </>
   );

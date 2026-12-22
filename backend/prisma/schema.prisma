@@ -80,6 +80,14 @@ enum ExecutionResult {
   SKIPPED
 }
 
+enum CoverageStatus {
+  COVERED
+  PARTIALLY_COVERED
+  NOT_COVERED
+  NEEDS_CLARIFICATION
+  NOT_REVIEWED
+}
+
 enum AutomationSuitability {
   SUITABLE
   PARTIALLY_SUITABLE
@@ -148,12 +156,17 @@ model AcceptanceCriteria {
   expectedBehavior String?
   priority         Priority             @default(MEDIUM)
   reviewStatus     CriteriaReviewStatus @default(PENDING_REVIEW)
+  // Manual QA override of the calculated coverage status (null = no override)
+  coverageOverride       CoverageStatus?
+  coverageOverrideReason String?
+  coverageOverrideAt     DateTime?
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
 
   story              Story                      @relation(fields: [storyId], references: [id], onDelete: Cascade)
   mappings           TestCaseMapping[]
   scenarioCategories CriterionScenarioCategory[]
+  overrideHistory    CoverageOverrideHistory[]
 
   @@unique([storyId, code])
   @@index([storyId])
@@ -242,4 +255,20 @@ model CriterionScenarioCategory {
   acceptanceCriteria AcceptanceCriteria @relation(fields: [acceptanceCriteriaId], references: [id], onDelete: Cascade)
 
   @@unique([acceptanceCriteriaId, testType])
+}
+
+// Every time QA sets or removes a manual override, a row is added here. Rows are never edited.
+// calculatedStatus records what the system had calculated at that moment (the evidence).
+model CoverageOverrideHistory {
+  id                   Int             @id @default(autoincrement())
+  acceptanceCriteriaId Int
+  previousOverride     CoverageStatus?
+  newOverride          CoverageStatus? // null = override removed
+  calculatedStatus     CoverageStatus
+  reason               String?
+  createdAt            DateTime        @default(now())
+
+  acceptanceCriteria AcceptanceCriteria @relation(fields: [acceptanceCriteriaId], references: [id], onDelete: Cascade)
+
+  @@index([acceptanceCriteriaId, createdAt])
 }

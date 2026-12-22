@@ -5,7 +5,7 @@ import OptionBadge from './OptionBadge.jsx';
 import { coverageStatuses, testReviewStatuses } from '../utils/labels.js';
 
 // Rows = acceptance criteria, columns = test cases. A ticked box = linked.
-export default function TraceabilityMatrix({ matrix, busyKey, onToggle }) {
+export default function TraceabilityMatrix({ matrix, busyKey, onToggle, onOverride }) {
   const [search, setSearch] = useState('');
   const [onlyGaps, setOnlyGaps] = useState(false);
 
@@ -63,7 +63,11 @@ export default function TraceabilityMatrix({ matrix, busyKey, onToggle }) {
               <tr key={c.id} className="border-b border-slate-100 last:border-0">
                 <td className="sticky left-0 z-10 bg-white px-4 py-3">
                   <span className="font-mono text-xs">{c.code}</span> <span>{c.title}</span>
-                  <div className="mt-1"><OptionBadge options={coverageStatuses} value={c.status} /></div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <OptionBadge options={coverageStatuses} value={c.status} />
+                    {c.isOverridden && <span className="text-xs font-medium text-sky-800" title={c.coverageOverrideReason}>Manual override</span>}
+                    <button type="button" onClick={() => onOverride(c)} className="text-xs text-trace-dark hover:underline">{c.isOverridden ? 'Review override' : 'Override'}</button>
+                  </div>
                 </td>
                 {matrix.testCases.map((t) => {
                   const key = `${c.id}-${t.id}`;

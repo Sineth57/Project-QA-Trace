@@ -1,7 +1,7 @@
 import * as coverage from '../services/coverageService.js';
 import { idParamSchema } from '../validators/common.js';
 import {
-  summaryQuerySchema, matrixQuerySchema, mappingSchema, scenarioQuerySchema, scenarioCategoriesSchema,
+  summaryQuerySchema, matrixQuerySchema, mappingSchema, scenarioQuerySchema, scenarioCategoriesSchema, overrideSchema,
 } from '../validators/coverageValidator.js';
 
 export async function getSummary(req, res) {
@@ -32,4 +32,13 @@ export async function getScenarios(req, res) {
 export async function setScenarioCategories(req, res) {
   const id = idParamSchema.parse(req.params.id);
   res.json(await coverage.setScenarioCategories(id, scenarioCategoriesSchema.parse(req.body).testTypes));
+}
+
+export async function setOverride(req, res) {
+  const id = idParamSchema.parse(req.params.id);
+  res.json(await coverage.setCoverageOverride(id, overrideSchema.parse(req.body)));
+}
+
+export async function getOverrideHistory(req, res) {
+  res.json(await coverage.getOverrideHistory(idParamSchema.parse(req.params.id)));
 }

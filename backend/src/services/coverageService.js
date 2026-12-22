@@ -17,6 +17,10 @@ export function deriveStatus(reviewStatus, linkedTestCases) {
   return 'NOT_COVERED';
 }
 
+// A manual override (set by QA, with a reason) replaces the calculated status for display.
+// It never changes the requirement coverage percentage, which only counts approved linked test cases.
+export const effectiveStatus = (calculated, override) => override ?? calculated;
+
 // Requirement coverage = criteria with at least one APPROVED linked test case / all criteria x 100.
 export function percent(part, total) {
   return total === 0 ? null : Math.round((part / total) * 1000) / 10;
@@ -45,7 +49,7 @@ export function computeTestMetrics(approvedCases) {
 }
 
 const emptyCounts = () => ({
-  criteria: 0, withApprovedTestCase: 0,
+  criteria: 0, withApprovedTestCase: 0, overridden: 0,
   covered: 0, partiallyCovered: 0, notCovered: 0, needsClarification: 0, notReviewed: 0,
 });
 const statusKey = {
@@ -57,6 +61,7 @@ export function countCriteria(list) {
   const counts = emptyCounts();
   for (const c of list) {
     counts.criteria += 1;
+    if (c.isOverridden) counts.overridden += 1;
     if (c.approvedCount > 0) counts.withApprovedTestCase += 1;
     counts[statusKey[c.status]] += 1;
   }
@@ -78,12 +83,18 @@ async function loadCriteria(where) {
   });
   return rows.map(({ mappings, ...c }) => {
     const linked = mappings.map((m) => m.testCase);
+    const calculatedStatus = deriveStatus(c.reviewStatus, linked);
     return {
       id: c.id, code: c.code, title: c.title, priority: c.priority, reviewStatus: c.reviewStatus,
       storyId: c.storyId, story: c.story,
       linkedCount: linked.length,
       approvedCount: linked.filter((t) => t.reviewStatus === 'APPROVED').length,
-      status: deriveStatus(c.reviewStatus, linked),
+      calculatedStatus,
+      status: effectiveStatus(calculatedStatus, c.coverageOverride),
+      isOverridden: c.coverageOverride != null,
+      coverageOverride: c.coverageOverride ?? null,
+      coverageOverrideReason: c.coverageOverrideReason ?? null,
+      coverageOverrideAt: c.coverageOverrideAt ?? null,
     };
   });
 }
@@ -260,4 +271,45 @@ export async function setScenarioCategories(criterionId, testTypes) {
     data: { scenarioCategories: { deleteMany: {}, create: unique.map((testType) => ({ testType })) } },
   });
   return { testTypes: unique };
+}
+
+// ---------- Manual overrides ----------
+
+export async function setCoverageOverride(criterionId, { status, reason }) {
+  const [row] = await loadCriteria({ id: criterionId });
+  if (!row) throw httpError(404, 'Acceptance criterion not found.');
+
+  if (status && status === row.calculatedStatus) {
+    throw httpError(400, `The calculated status is already "${status}", so no override is needed.`);
+  }
+  if (!status && !row.isOverridden) throw httpError(400, 'There is no override to remove.');
+
+  const data = status
+    ? { coverageOverride: status, coverageOverrideReason: reason, coverageOverrideAt: new Date() }
+    : { coverageOverride: null, coverageOverrideReason: null, coverageOverrideAt: null };
+
+  // Change and history are saved together, or not at all.
+  await prisma.$transaction([
+    prisma.acceptanceCriteria.update({ where: { id: criterionId }, data }),
+    prisma.coverageOverrideHistory.create({
+      data: {
+        acceptanceCriteriaId: criterionId,
+        previousOverride: row.coverageOverride,
+        newOverride: status,
+        calculatedStatus: row.calculatedStatus,
+        reason: reason ?? null,
+      },
+    }),
+  ]);
+  const [updated] = await loadCriteria({ id: criterionId });
+  return updated;
+}
+
+export async function getOverrideHistory(criterionId) {
+  const criterion = await prisma.acceptanceCriteria.findUnique({ where: { id: criterionId } });
+  if (!criterion) throw httpError(404, 'Acceptance criterion not found.');
+  return prisma.coverageOverrideHistory.findMany({
+    where: { acceptanceCriteriaId: criterionId },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  });
 }
